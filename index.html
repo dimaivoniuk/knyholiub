@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="auto" data-ui-font="inter">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#F2F2F7" id="metaThemeColor" />
+  <title>Книголюб</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --ui-font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+      --bg: #F2F2F7;
+      --surface: #FFFFFF;
+      --surface-2: #E5E5EA;
+      --glass: rgba(249, 249, 249, 0.82);
+      --text: #1C1C1E;
+      --text-2: #636366;
+      --text-3: #8E8E93;
+      --sep: rgba(60, 60, 67, 0.14);
+      --accent: #007AFF;
+      --danger: #FF3B30;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html[data-resolved-theme="dark"] {
+      --bg: #000000;
+      --surface: #1C1C1E;
+      --surface-2: #2C2C2E;
+      --glass: rgba(28, 28, 30, 0.82);
+      --text: #FFFFFF;
+      --text-2: #AEAEB2;
+      --text-3: #636366;
+      --sep: rgba(255, 255, 255, 0.12);
+      --accent: #0A84FF;
+      --shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    html[data-ui-font="montserrat"] {
+      --ui-font: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--ui-font);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font-family: var(--ui-font);
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .app {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* ===== LIBRARY VIEW ===== */
+    .library-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .library-view.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98);
+    }
+
+    .lib-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: calc(var(--safe-top) + 10px) 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--glass);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid transparent;
+      transition: border-color 0.2s ease;
+    }
+
+    .lib-header.scrolled {
+      border-bottom-color: var(--sep);
+    }
+
+    .lib-header-title {
+      font-size: 17px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .lib-header.scrolled .lib-header-title {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 15px;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+      opacity: 0.75;
+    }
+
+    .lib-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 20px calc(92px + var(--safe-bottom));
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .large-title {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 4px 0 20px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 18px 0 12px;
+      padding-top: 12px;
+      border-top: 0.5px solid var(--sep);
+    }
+
+    .section-head:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .section-sub {
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    /* Current book hero */
+    .hero-card {
+      display: flex;
+      gap: 16px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      align-items: center;
+      margin-bottom: 18px;
+      cursor: pointer;
+    }
+
+    .hero-cover {
+      width: 78px;
+      height: 116px;
+      border-radius: 6px;
+      overflow: hidden;
+      flex-shrink: 0;
+      position: relative;
+      box-shadow: var(--shadow);
+      background: linear-gradient(145deg, #2C3E50, #4CA1AF);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      text-align: center;
+      padding: 8px;
+      font-size: 12px;
+    }
+
+    .hero-cover img,
+    .book-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-cover::after,
+    .book-cover::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(255,255,255,0.22) 0%, rgba(0,0,0,0.08) 4%, rgba(255,255,255,0) 10%);
+      pointer-events: none;
+    }
+
+    .hero-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hero-badge {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .hero-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-author {
+      font-size: 14px;
+      color: var(--text-2);
+      margin: 0 0 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: var(--surface-2);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--text);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    .hero-meta {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    /* Books Grid */
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 20px 16px;
+    }
+
+    .book-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .book-cover {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: var(--shadow);
+      background: linear-gradient(155deg, #3A3A3C, #1C1C1E);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 10px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .book-cover-fallback-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-cover-fallback-author {
+      font-size: 10px;
+      opacity: 0.78;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-meta-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .book-progress-text {
+      font-size: 11px;
+      color: var(--text-3);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .book-more-btn {
+      font-size: 16px;
+      line-height: 1;
+      color: var(--text-2);
+      padding: 0 2px;
+    }
+
+    .book-title-small {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-2);
+      font-size: 14px;
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(56px + var(--safe-bottom));
+      padding: 6px 12px var(--safe-bottom);
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-top: 0.5px solid var(--sep);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 30;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-3);
+      min-width: 64px;
+    }
+
+    .tab-item.active {
+      color: var(--text);
+    }
+
+    .tab-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+    }
+
+    /* ===== READER VIEW ===== */
+    .reader-view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      --reader-bg: #FFFFFF;
+      --reader-fg: #1C1C1E;
+      --reader-muted: #8E8E93;
+      --reader-font: 'Lora', Georgia, serif;
+      --reader-size: 18px;
+      --reader-lh: 1.65;
+      background: var(--reader-bg);
+      color: var(--reader-fg);
+    }
+
+    .reader-view.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .reader-view[data-paper="original"] { --reader-bg: #FFFFFF; --reader-fg: #1C1C1E; --reader-muted: #8E8E93; }
+    .reader-view[data-paper="quiet"]    { --reader-bg: #4A4A4C; --reader-fg: #E5E5EA; --reader-muted: #AEAEB2; }
+    .reader-view[data-paper="paper"]    { --reader-bg: #F4EFE6; --reader-fg: #2C261F; --reader-muted: #7C7366; }
+    .reader-view[data-paper="dark"]     { --reader-bg: #1C1C1E; --reader-fg: #E5E5EA; --reader-muted: #8E8E93; }
+    .reader-view[data-paper="amoled"]   { --reader-bg: #000000; --reader-fg: #D1D1D6; --reader-muted: #6E6E73; }
+
+    .brightness-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      pointer-events: none;
+      z-index: 65;
+      opacity: 0;
+    }
+
+    .reader-topbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      padding: calc(var(--safe-top) + 10px) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--glass);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid var(--sep);
+      color: var(--text);
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .reader-topbar.hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .reader-top-title {
+      flex: 1;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reader-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reader-canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(32px + var(--safe-bottom));
+    }
+
+    .reader-scroll {
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 28px 24px 48px;
+      max-width: 720px;
+      margin: 0 auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .reader-scroll.paged {
+      overflow: hidden;
+      padding: 24px 0 18px;
+      max-width: none;
+    }
+
+    .reader-content,
+    .reader-content * {
+      font-family: var(--reader-font) !important;
+      color: var(--reader-fg) !important;
+    }
+
+    .reader-content {
+      font-size: var(--reader-size);
+      line-height: var(--reader-lh);
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .reader-content h1,
+    .reader-content h2,
+    .reader-content h3 {
+      line-height: 1.25;
+      margin: 1.2em 0 0.55em;
+      font-weight: 700;
+    }
+
+    .reader-content h1 { font-size: 1.45em; }
+    .reader-content h2 { font-size: 1.25em; }
+    .reader-content h3 { font-size: 1.1em; }
+
+    .reader-content p {
+      margin: 0 0 0.85em;
+      text-align: left;
+      hyphens: auto;
+    }
+
+    .reader-content img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 1em auto;
+      border-radius: 6px;
+    }
+
+    .reader-content blockquote {
+      margin: 1em 0;
+      padding-left: 14px;
+      border-left: 2px solid var(--reader-muted);
+      opacity: 0.9;
+    }
+
+    /* Paged mode */
+    .reader-paged-track {
+      height: 100%;
+      padding: 0 24px;
+      column-gap: 48px;
+      column-fill: auto;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .reader-footer {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(30px + var(--safe-bottom));
+      padding: 0 20px var(--safe-bottom);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--reader-muted);
+      font-family: var(--ui-font);
+      pointer-events: none;
+      z-index: 55;
+    }
+
+    .reader-chapter-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 65%;
+    }
+
+    /* Tap zones */
+    .tap-zone {
+      position: absolute;
+      top: 56px;
+      bottom: 36px;
+      z-index: 52;
+    }
+    .tap-left { left: 0; width: 26%; }
+    .tap-center { left: 26%; width: 48%; }
+    .tap-right { right: 0; width: 26%; }
+
+    /* ===== SHEETS & MODALS ===== */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.38);
+      z-index: 80;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 24px 24px 0 0;
+      padding: 10px 18px calc(22px + var(--safe-bottom));
+      z-index: 90;
+      transform: translateY(105%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .sheet.open {
+      transform: translateY(0);
+    }
+
+    .sheet-grabber {
+      width: 38px;
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .sheet-group {
+      background: var(--bg);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .sheet-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .seg-row {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 7px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-2);
+      text-align: center;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    .paper-swatches {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .swatch {
+      border-radius: 12px;
+      padding: 10px 4px;
+      text-align: center;
+      border: 2px solid transparent;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .swatch .aa {
+      display: block;
+      font-size: 16px;
+      margin-bottom: 2px;
+    }
+
+    .swatch.active {
+      border-color: var(--accent);
+    }
+
+    .font-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .font-chip {
+      padding: 9px 6px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1.5px solid transparent;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .font-chip.active {
+      border-color: var(--accent);
+    }
+
+    .size-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .size-btn {
+      flex: 1;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface);
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: var(--bg);
+      font-size: 15px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .menu-item.danger {
+      color: var(--danger);
+    }
+
+    .toc-item {
+      width: 100%;
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 0.5px solid var(--sep);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toc-item:last-child { border-bottom: none; }
+
+    .info-text {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-2);
+    }
+
+    .info-text p { margin: 0 0 8px; }
+
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 16px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(28, 28, 30, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== LIBRARY VIEW ===== -->
+    <div class="library-view" id="libraryView">
+      <header class="lib-header" id="libHeader">
+        <button class="icon-btn" id="btnAddBook" title="Додати книгу (EPUB, FB2)">＋</button>
+        <div class="lib-header-title">Бібліотека</div>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" id="btnQuickTheme" title="Тема інтерфейсу">◐</button>
+          <button class="icon-btn" id="btnAppSettings" title="Вигляд і про застосунок">⚙</button>
+        </div>
+      </header>
+
+      <main class="lib-scroll" id="libScroll">
+        <h1 class="large-title">Бібліотека</h1>
+
+        <div id="heroSection"></div>
+
+        <div class="section-head">
+          <div class="section-title">Усі книги</div>
+          <div class="section-sub" id="booksCount">0 книг</div>
+        </div>
+
+        <div class="books-grid" id="booksGrid"></div>
+        <div class="empty-state" id="emptyState" style="display:none;">
+          Натисніть <b>＋</b>, щоб додати файл <b>EPUB</b>, <b>FB2</b> або <b>FB2.ZIP</b>.
+        </div>
+      </main>
+
+      <nav class="tab-bar">
+        <button class="tab-item active" data-tab="library">
+          <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Читаю</span>
+        </button>
+        <button class="tab-item" data-tab="add">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+          <span>Додати</span>
+        </button>
+        <button class="tab-item" data-tab="appearance">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <span>Вигляд</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ===== READER VIEW ===== -->
+    <div class="reader-view" id="readerView" data-paper="original">
+      <div class="brightness-overlay" id="brightnessOverlay"></div>
+
+      <header class="reader-topbar" id="readerTopbar">
+        <button class="icon-btn" id="btnBackLib" title="Назад до бібліотеки">‹</button>
+        <div class="reader-top-title" id="readerBookTitle">Книга</div>
+        <div class="reader-actions">
+          <button class="icon-btn" id="btnToc" title="Зміст і закладки">☰</button>
+          <button class="icon-btn" id="btnBookmark" title="Закладка">☆</button>
+          <button class="icon-btn" id="btnAa" title="Теми та налаштування" style="font-weight:700;font-size:13px;">Aa</button>
+        </div>
+      </header>
+
+      <div class="reader-canvas-wrap" id="readerCanvasWrap">
+        <div class="tap-zone tap-left" id="tapLeft"></div>
+        <div class="tap-zone tap-center" id="tapCenter"></div>
+        <div class="tap-zone tap-right" id="tapRight"></div>
+
+        <div class="reader-scroll" id="readerScroll">
+          <div class="reader-content" id="readerContent"></div>
+        </div>
+      </div>
+
+      <footer class="reader-footer">
+        <span class="reader-chapter-label" id="readerChapterLabel"></span>
+        <span id="readerPageLabel">1 з 1</span>
+      </footer>
+    </div>
+
+    <!-- ===== SHEET BACKDROP ===== -->
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+
+    <!-- ===== AA SETTINGS SHEET ===== -->
+    <div class="sheet" id="aaSheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Теми та налаштування</div>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Тема сторінки</span>
+        <div class="paper-swatches" id="paperSwatches">
+          <button class="swatch" data-paper="original" style="background:#FFFFFF;color:#1C1C1E;">
+            <span class="aa">Aa</span>Звич.
+          </button>
+          <button class="swatch" data-paper="quiet" style="background:#4A4A4C;color:#E5E5EA;">
+            <span class="aa">Aa</span>Спокій
+          </button>
+          <button class="swatch" data-paper="paper" style="background:#F4EFE6;color:#2C261F;">
+            <span class="aa">Aa</span>Папір
+          </button>
+          <button class="swatch" data-paper="dark" style="background:#1C1C1E;color:#E5E5EA;">
+            <span class="aa">Aa</span>Темна
+          </button>
+          <button class="swatch" data-paper="amoled" style="background:#000000;color:#D1D1D6;">
+            <span class="aa">Aa</span>AMOLED
+          </button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Розмір тексту: <span id="fontSizeVal">18px</span></span>
+        <div class="size-row">
+          <button class="size-btn" id="btnFontDec">A−</button>
+          <button class="size-btn" id="btnFontInc">A+</button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Шрифт книги</span>
+        <div class="font-grid" id="bookFontGrid">
+          <button class="font-chip" data-font="serif" style="font-family:'Lora',Georgia,serif;">Антиква</button>
+          <button class="font-chip" data-font="charter" style="font-family:Charter,'Bitstream Charter',Georgia,serif;">Charter</button>
+          <button class="font-chip" data-font="inter" style="font-family:'Inter',sans-serif;">Inter</button>
+          <button class="font-chip" data-font="montserrat" style="font-family:'Montserrat',sans-serif;">Montserrat</button>
+          <button class="font-chip" data-font="mono" style="font-family:'JetBrains Mono',monospace;">Моно</button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Режим читання</span>
+        <div class="seg-row" id="modeSeg">
+          <button class="seg-btn" data-mode="scroll">Сувій</button>
+          <button class="seg-btn" data-mode="paged">Сторінки</button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Міжрядковий інтервал: <span id="lhVal">1.65</span></span>
+        <input type="range" id="lhRange" min="1.25" max="2.1" step="0.05" value="1.65" />
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Яскравість полотна</span>
+        <input type="range" id="brightnessRange" min="0.45" max="1" step="0.05" value="1" />
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Тема інтерфейсу</span>
+        <div class="seg-row" id="uiThemeSegReader">
+          <button class="seg-btn" data-ui-theme="auto">Авто</button>
+          <button class="seg-btn" data-ui-theme="light">Світла</button>
+          <button class="seg-btn" data-ui-theme="dark">Темна</button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Шрифт інтерфейсу</span>
+        <div class="seg-row" id="uiFontSegReader">
+          <button class="seg-btn" data-ui-font="inter">Inter</button>
+          <button class="seg-btn" data-ui-font="montserrat">Montserrat</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== APP APPEARANCE & ABOUT SHEET ===== -->
+    <div class="sheet" id="appSheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Вигляд і про застосунок</div>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Тема інтерфейсу</span>
+        <div class="seg-row" id="uiThemeSeg">
+          <button class="seg-btn" data-ui-theme="auto">Авто</button>
+          <button class="seg-btn" data-ui-theme="light">Світла</button>
+          <button class="seg-btn" data-ui-theme="dark">Темна</button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Шрифт інтерфейсу</span>
+        <div class="seg-row" id="uiFontSeg">
+          <button class="seg-btn" data-ui-font="inter">Inter</button>
+          <button class="seg-btn" data-ui-font="montserrat">Montserrat</button>
+        </div>
+      </div>
+
+      <div class="sheet-group">
+        <span class="sheet-label">Про застосунок / Офлайн-доступ</span>
+        <div class="info-text">
+          <p><b>Де зберігаються книги:</b> локально у браузері (<b>IndexedDB</b>) разом з обкладинками, закладками та прогресом читання. Налаштування теми і шрифтів зберігаються у <b>localStorage</b>.</p>
+          <p><b>Як встановити на Samsung:</b> розмістіть <code>index.html</code>, <code>manifest.json</code> і <code>sw.js</code> на HTTPS-хостингу (наприклад, GitHub Pages), відкрийте у Chrome або Samsung Internet та оберіть <b>«Додати на головний екран»</b>.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== TOC & BOOKMARKS SHEET ===== -->
+    <div class="sheet" id="tocSheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Зміст і закладки</div>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <div class="seg-row" style="margin-bottom:12px;" id="tocTabSeg">
+        <button class="seg-btn active" data-toc-tab="chapters">Зміст</button>
+        <button class="seg-btn" data-toc-tab="bookmarks">Закладки</button>
+      </div>
+      <div id="tocList"></div>
+    </div>
+
+    <!-- ===== BOOK ACTION MENU SHEET ===== -->
+    <div class="sheet" id="bookMenuSheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title" id="bookMenuTitle">Книга</div>
+        <button class="icon-btn" data-close-sheet>✕</button>
+      </div>
+      <div class="menu-list" id="bookMenuList"></div>
+    </div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" accept=".epub,.fb2,.zip" hidden />
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    (() => {
+      const DB_NAME = 'knyholub_db_v1';
+      const DB_VERSION = 1;
+      const STORE_BOOKS = 'books';
+
+      const BOOK_FONTS = {
+        serif: "'Lora', Georgia, 'Times New Roman', serif",
+        charter: "Charter, 'Bitstream Charter', Georgia, serif",
+        inter: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+        montserrat: "'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif",
+        mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace"
+      };
+
+      const DEFAULT_PREFS = {
+        uiTheme: 'auto',
+        uiFont: 'inter',
+        paper: 'original',
+        bookFont: 'serif',
+        fontSize: 18,
+        lineHeight: 1.65,
+        brightness: 1,
+        mode: 'scroll',
+        lastBookId: null
+      };
+
+      let prefs = loadPrefs();
+      let db = null;
+      let memoryBooks = [];
+      let books = [];
+      let currentBook = null;
+      let currentPage = 0;
+      let totalPages = 1;
+      let controlsVisible = true;
+      let activeTocTab = 'chapters';
+      let menuBookId = null;
+      let saveProgressTimer = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem('knyholub_prefs');
+          return raw ? { ...DEFAULT_PREFS, ...JSON.parse(raw) } : { ...DEFAULT_PREFS };
+        } catch {
+          return { ...DEFAULT_PREFS };
+        }
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem('knyholub_prefs', JSON.stringify(prefs));
+        } catch {}
+      }
+
+      function toast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // ===== THEME & UI FONT =====
+      const mql = window.matchMedia('(prefers-color-scheme: dark)');
+
+      function applyUiAppearance() {
+        const resolved = prefs.uiTheme === 'auto'
+          ? (mql.matches ? 'dark' : 'light')
+          : prefs.uiTheme;
+        document.documentElement.setAttribute('data-theme', prefs.uiTheme);
+        document.documentElement.setAttribute('data-resolved-theme', resolved);
+        document.documentElement.setAttribute('data-ui-font', prefs.uiFont);
+
+        const themeColor = resolved === 'dark' ? '#000000' : '#F2F2F7';
+        const meta = $('metaThemeColor');
+        if (meta) meta.setAttribute('content', themeColor);
+
+        document.querySelectorAll('[data-ui-theme]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.uiTheme === prefs.uiTheme);
+        });
+        document.querySelectorAll('[data-ui-font]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.uiFont === prefs.uiFont);
+        });
+      }
+
+      mql.addEventListener?.('change', () => {
+        if (prefs.uiTheme === 'auto') applyUiAppearance();
+      });
+
+      function applyReaderAppearance() {
+        const rv = $('readerView');
+        rv.setAttribute('data-paper', prefs.paper);
+        rv.style.setProperty('--reader-font', BOOK_FONTS[prefs.bookFont] || BOOK_FONTS.serif);
+        rv.style.setProperty('--reader-size', `${prefs.fontSize}px`);
+        rv.style.setProperty('--reader-lh', String(prefs.lineHeight));
+        $('fontSizeVal').textContent = `${prefs.fontSize}px`;
+        $('lhVal').textContent = Number(prefs.lineHeight).toFixed(2);
+        $('lhRange').value = prefs.lineHeight;
+        $('brightnessRange').value = prefs.brightness;
+        $('brightnessOverlay').style.opacity = String(Math.max(0, 1 - prefs.brightness) * 0.72);
+
+        document.querySelectorAll('#paperSwatches .swatch').forEach((b) => {
+          b.classList.toggle('active', b.dataset.paper === prefs.paper);
+        });
+        document.querySelectorAll('#bookFontGrid .font-chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.font === prefs.bookFont);
+        });
+        document.querySelectorAll('#modeSeg .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === prefs.mode);
+        });
+      }
+
+      // ===== INDEXED DB =====
+      function openDb() {
+        return new Promise((resolve) => {
+          if (!('indexedDB' in window)) return resolve(null);
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains(STORE_BOOKS)) {
+              database.createObjectStore(STORE_BOOKS, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => resolve(null);
+        });
+      }
+
+      async function getAllBooks() {
+        if (!db) return memoryBooks;
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_BOOKS, 'readonly');
+          const req = tx.objectStore(STORE_BOOKS).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve(memoryBooks);
+        });
+      }
+
+      async function putBook(book) {
+        if (!db) {
+          const idx = memoryBooks.findIndex((b) => b.id === book.id);
+          if (idx >= 0) memoryBooks[idx] = book;
+          else memoryBooks.push(book);
+          return;
+        }
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_BOOKS, 'readwrite');
+          tx.objectStore(STORE_BOOKS).put(book);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      async function deleteBookFromDb(id) {
+        if (!db) {
+          memoryBooks = memoryBooks.filter((b) => b.id !== id);
+          return;
+        }
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_BOOKS, 'readwrite');
+          tx.objectStore(STORE_BOOKS).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      }
+
+      // ===== DEMO BOOK =====
+      function createDemoBook() {
+        return {
+          id: 'demo-knyholub',
+          title: 'Ласкаво просимо до Книголюба',
+          author: 'Демо-книга',
+          format: 'EPUB',
+          cover: '',
+          addedAt: Date.now(),
+          lastReadAt: Date.now(),
+          progress: 0,
+          scrollTop: 0,
+          pageIndex: 0,
+          bookmarks: [],
+          toc: [
+            { title: 'Розділ 1. Мінімалізм у читанні', anchor: 'ch-1' },
+            { title: 'Розділ 2. Шрифти та теми', anchor: 'ch-2' },
+            { title: 'Розділ 3. Локальна бібліотека', anchor: 'ch-3' }
+          ],
+          html: `
+            <h1 id="ch-1">Розділ 1. Мінімалізм у читанні</h1>
+            <p>«Книголюб» створений для комфортного читання файлів <b>EPUB</b>, <b>FB2</b> та <b>FB2.ZIP</b> без зайвого шуму. Натисніть у центр екрана, щоб приховати або показати верхню панель.</p>
+            <p>Ви можете гортати книгу плавним сувоєм або перемкнутися у режим сторінок у меню <b>Aa</b>.</p>
+            <h1 id="ch-2">Розділ 2. Шрифти та теми</h1>
+            <p>У меню <b>Aa</b> доступні п’ять тем полотна, включно з <b>AMOLED</b> для економії батареї на екранах Samsung. Ви можете змінювати розмір шрифту, міжрядковий інтервал та яскравість.</p>
+            <p>Для тексту книги доступні <b>Антиква</b>, <b>Charter</b>, <b>Inter</b>, <b>Montserrat</b> і <b>Моно</b> — обраний шрифт примусово застосовується навіть до файлів із власними стилями.</p>
+            <h1 id="ch-3">Розділ 3. Локальна бібліотека</h1>
+            <p>Усі імпортовані книги, обкладинки, закладки та прогрес зберігаються прямо на вашому пристрої в <b>IndexedDB</b>. Оригінали файлів радимо тримати в «Моїх файлах» або хмарі як резервну копію.</p>
+          `
+        };
+      }
+
+      // ===== PARSERS =====
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function stripInlineFontsAndColors(root) {
+        root.querySelectorAll('script, style, link, meta').forEach((el) => el.remove());
+        root.querySelectorAll('*').forEach((el) => {
+          el.removeAttribute('color');
+          el.removeAttribute('face');
+          if (el.hasAttribute('style')) {
+            el.style.fontFamily = '';
+            el.style.color = '';
+            el.style.backgroundColor = '';
+            el.style.fontSize = '';
+            el.style.lineHeight = '';
+          }
+        });
+      }
+
+      async function parseFb2Xml(xmlText, fileName) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(xmlText, 'text/xml');
+        const titleEl = doc.querySelector('title-info > book-title');
+        const firstName = doc.querySelector('title-info > author > first-name')?.textContent?.trim() || '';
+        const lastName = doc.querySelector('title-info > author > last-name')?.textContent?.trim() || '';
+        const title = titleEl?.textContent?.trim() || fileName.replace(/\.(fb2|zip)$/i, '');
+        const author = [firstName, lastName].filter(Boolean).join(' ') || 'Невідомий автор';
+
+        // Binaries for cover & images
+        const binaries = {};
+        doc.querySelectorAll('binary').forEach((bin) => {
+          const id = bin.getAttribute('id');
+          const ct = bin.getAttribute('content-type') || 'image/jpeg';
+          if (id) {
+            binaries[id] = `data:${ct};base64,${bin.textContent.replace(/\s+/g, '')}`;
+          }
+        });
+
+        let cover = '';
+        const coverImg = doc.querySelector('coverpage image');
+        if (coverImg) {
+          const href = (coverImg.getAttribute('l:href') || coverImg.getAttribute('xlink:href') || coverImg.getAttribute('href') || '').replace(/^#/, '');
+          if (href && binaries[href]) cover = binaries[href];
+        }
+
+        const toc = [];
+        let chapterCount = 0;
+
+        function renderNode(node) {
+          if (node.nodeType === 3) return escapeHtml(node.textContent);
+          if (node.nodeType !== 1) return '';
+          const tag = node.localName;
+          if (tag === 'section') {
+            let out = '';
+            const titleNode = Array.from(node.children).find((c) => c.localName === 'title');
+            if (titleNode) {
+              chapterCount++;
+              const anchor = `fb2-ch-${chapterCount}`;
+              const tText = titleNode.textContent.trim().replace(/\s+/g, ' ');
+              if (tText) toc.push({ title: tText, anchor });
+              out += `<h2 id="${anchor}">${escapeHtml(tText)}</h2>`;
+            }
+            Array.from(node.children).forEach((child) => {
+              if (child.localName !== 'title') out += renderNode(child);
+            });
+            return out;
+          }
+          if (tag === 'p') return `<p>${Array.from(node.childNodes).map(renderNode).join('')}</p>`;
+          if (tag === 'empty-line') return '<p>&nbsp;</p>';
+          if (tag === 'emphasis') return `<em>${Array.from(node.childNodes).map(renderNode).join('')}</em>`;
+          if (tag === 'strong') return `<strong>${Array.from(node.childNodes).map(renderNode).join('')}</strong>`;
+          if (tag === 'epigraph' || tag === 'cite') return `<blockquote>${Array.from(node.children).map(renderNode).join('')}</blockquote>`;
+          if (tag === 'subtitle') return `<h3>${escapeHtml(node.textContent.trim())}</h3>`;
+          if (tag === 'image') {
+            const href = (node.getAttribute('l:href') || node.getAttribute('xlink:href') || node.getAttribute('href') || '').replace(/^#/, '');
+            if (href && binaries[href]) return `<img src="${binaries[href]}" alt="" />`;
+            return '';
+          }
+          return Array.from(node.childNodes).map(renderNode).join('');
+        }
+
+        const body = doc.querySelector('body');
+        const html = body ? renderNode(body) : `<p>${escapeHtml(doc.documentElement.textContent)}</p>`;
+
+        return {
+          id: `book-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title,
+          author,
+          format: 'FB2',
+          cover,
+          addedAt: Date.now(),
+          lastReadAt: Date.now(),
+          progress: 0,
+          scrollTop: 0,
+          pageIndex: 0,
+          bookmarks: [],
+          toc,
+          html
+        };
+      }
+
+      async function parseEpub(arrayBuffer, fileName) {
+        if (typeof JSZip === 'undefined') {
+          throw new Error('Бібліотека JSZip не завантажена (перевірте інтернет при першому запуску).');
+        }
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const containerXml = await zip.file('META-INF/container.xml')?.async('text');
+        if (!containerXml) throw new Error('Некоректний EPUB: відсутній container.xml');
+
+        const parser = new DOMParser();
+        const containerDoc = parser.parseFromString(containerXml, 'text/xml');
+        const opfPath = containerDoc.querySelector('rootfile')?.getAttribute('full-path');
+        if (!opfPath) throw new Error('Не знайдено OPF-файл у EPUB');
+
+        const opfDir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+        const opfXml = await zip.file(opfPath)?.async('text');
+        if (!opfXml) throw new Error('Не вдалося прочитати OPF-файл');
+
+        const opfDoc = parser.parseFromString(opfXml, 'text/xml');
+        const title = opfDoc.querySelector('metadata > title, dc\:title, title')?.textContent?.trim() || fileName.replace(/\.epub$/i, '');
+        const author = opfDoc.querySelector('metadata > creator, dc\:creator, creator')?.textContent?.trim() || 'Невідомий автор';
+
+        const manifest = {};
+        opfDoc.querySelectorAll('manifest > item').forEach((item) => {
+          manifest[item.getAttribute('id')] = {
+            href: item.getAttribute('href'),
+            mediaType: item.getAttribute('media-type') || '',
+            properties: item.getAttribute('properties') || ''
+          };
+        });
+
+        // Cover
+        let cover = '';
+        let coverItem = Object.values(manifest).find((i) => i.properties.includes('cover-image'));
+        if (!coverItem) {
+          const metaCover = opfDoc.querySelector('meta[name="cover"]')?.getAttribute('content');
+          if (metaCover && manifest[metaCover]) coverItem = manifest[metaCover];
+        }
+        if (coverItem) {
+          const cPath = opfDir + decodeURIComponent(coverItem.href);
+          const cFile = zip.file(cPath);
+          if (cFile) {
+            const b64 = await cFile.async('base64');
+            cover = `data:${coverItem.mediaType || 'image/jpeg'};base64,${b64}`;
+          }
+        }
+
+        const spineIds = Array.from(opfDoc.querySelectorAll('spine > itemref')).map((i) => i.getAttribute('idref'));
+        const toc = [];
+        let htmlParts = [];
+        let chIdx = 0;
+
+        for (const id of spineIds) {
+          const item = manifest[id];
+          if (!item) continue;
+          const filePath = opfDir + decodeURIComponent(item.href.split('#')[0]);
+          const zFile = zip.file(filePath);
+          if (!zFile) continue;
+
+          const text = await zFile.async('text');
+          const doc = parser.parseFromString(text, 'text/html');
+          const body = doc.body || doc.documentElement;
+          stripInlineFontsAndColors(body);
+
+          const heading = body.querySelector('h1, h2, h3');
+          const anchor = `epub-ch-${++chIdx}`;
+          const label = heading ? heading.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) : `Розділ ${chIdx}`;
+          toc.push({ title: label, anchor });
+
+          htmlParts.push(`<section id="${anchor}">${body.innerHTML}</section>`);
+        }
+
+        return {
+          id: `book-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title,
+          author,
+          format: 'EPUB',
+          cover,
+          addedAt: Date.now(),
+          lastReadAt: Date.now(),
+          progress: 0,
+          scrollTop: 0,
+          pageIndex: 0,
+          bookmarks: [],
+          toc,
+          html: htmlParts.join('
+')
+        };
+      }
+
+      async function handleFileSelect(file) {
+        if (!file) return;
+        const name = file.name.toLowerCase();
+        try {
+          toast('Імпортуємо книгу…');
+          let newBook = null;
+          if (name.endsWith('.epub')) {
+            const buf = await file.arrayBuffer();
+            newBook = await parseEpub(buf, file.name);
+          } else if (name.endsWith('.fb2')) {
+            const text = await file.text();
+            newBook = await parseFb2Xml(text, file.name);
+          } else if (name.endsWith('.zip')) {
+            const buf = await file.arrayBuffer();
+            const zip = await JSZip.loadAsync(buf);
+            const fb2Name = Object.keys(zip.files).find((k) => k.toLowerCase().endsWith('.fb2'));
+            if (!fb2Name) throw new Error('У ZIP-архіві не знайдено файлу .fb2');
+            const xml = await zip.file(fb2Name).async('text');
+            newBook = await parseFb2Xml(xml, fb2Name);
+          } else {
+            throw new Error('Підтримуються лише EPUB, FB2 та FB2.ZIP');
+          }
+
+          await putBook(newBook);
+          books = (await getAllBooks()).sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0));
+          renderLibrary();
+          toast('Книгу додано до бібліотеки');
+        } catch (err) {
+          toast(err.message || 'Помилка імпорту файлу');
+        }
+      }
+
+      // ===== LIBRARY RENDER =====
+      function renderLibrary() {
+        const hero = $('heroSection');
+        const grid = $('booksGrid');
+        const empty = $('emptyState');
+        $('booksCount').textContent = `${books.length} ${books.length === 1 ? 'книга' : (books.length >= 2 && books.length <= 4 ? 'книги' : 'книг')}`;
+
+        if (!books.length) {
+          hero.innerHTML = '';
+          grid.innerHTML = '';
+          empty.style.display = 'block';
+          return;
+        }
+        empty.style.display = 'none';
+
+        const current = books.find((b) => b.id === prefs.lastBookId) || books[0];
+        const pct = Math.round((current.progress || 0) * 100);
+        hero.innerHTML = `
+          <div class="hero-card" data-open-id="${escapeHtml(current.id)}">
+            <div class="hero-cover">
+              ${current.cover ? `<img src="${current.cover}" alt="" />` : `<span>${escapeHtml(current.title)}</span>`}
+            </div>
+            <div class="hero-info">
+              <div class="hero-badge">Читаю зараз</div>
+              <div class="hero-title">${escapeHtml(current.title)}</div>
+              <div class="hero-author">${escapeHtml(current.author)}</div>
+              <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <div class="hero-meta">${escapeHtml(current.format)} · ${pct}% прочитано</div>
+            </div>
+          </div>
+        `;
+
+        grid.innerHTML = books.map((b) => {
+          const bp = Math.round((b.progress || 0) * 100);
+          return `
+            <div class="book-card">
+              <div class="book-cover" data-open-id="${escapeHtml(b.id)}">
+                ${b.cover
+                  ? `<img src="${b.cover}" alt="" />`
+                  : `<div class="book-cover-fallback-title">${escapeHtml(b.title)}</div><div class="book-cover-fallback-author">${escapeHtml(b.author)}</div>`
+                }
+              </div>
+              <div class="book-meta-row">
+                <div style="min-width:0;flex:1;">
+                  <div class="book-title-small">${escapeHtml(b.title)}</div>
+                  <div class="book-progress-text">${escapeHtml(b.format)} · ${bp}%</div>
+                </div>
+                <button class="book-more-btn" data-menu-id="${escapeHtml(b.id)}" title="Меню книги">⋯</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        hero.querySelectorAll('[data-open-id]').forEach((el) => {
+          el.addEventListener('click', () => openBook(el.dataset.openId));
+        });
+        grid.querySelectorAll('[data-open-id]').forEach((el) => {
+          el.addEventListener('click', () => openBook(el.dataset.openId));
+        });
+        grid.querySelectorAll('[data-menu-id]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openBookMenu(el.dataset.menuId);
+          });
+        });
+      }
+
+      // ===== READER LOGIC =====
+      function openBook(id) {
+        const book = books.find((b) => b.id === id);
+        if (!book) return;
+        currentBook = book;
+        currentBook.lastReadAt = Date.now();
+        prefs.lastBookId = book.id;
+        savePrefs();
+        putBook(currentBook);
+
+        $('readerBookTitle').textContent = book.title;
+        $('readerContent').innerHTML = book.html;
+        stripInlineFontsAndColors($('readerContent'));
+        applyReaderAppearance();
+        setupReadingMode(true);
+
+        $('libraryView').classList.add('hidden');
+        $('readerView').classList.add('open');
+        setControlsVisible(true);
+        updateBookmarkIcon();
+      }
+
+      function closeReader() {
+        flushProgress();
+        $('readerView').classList.remove('open');
+        $('libraryView').classList.remove('hidden');
+        renderLibrary();
+      }
+
+      function setControlsVisible(show) {
+        controlsVisible = show;
+        $('readerTopbar').classList.toggle('hidden', !show);
+      }
+
+      function setupReadingMode(restorePos = false) {
+        const scrollEl = $('readerScroll');
+        const contentEl = $('readerContent');
+        if (prefs.mode === 'paged') {
+          scrollEl.classList.add('paged');
+          const vw = $('readerCanvasWrap').clientWidth || window.innerWidth;
+          const colW = Math.max(240, vw - 48);
+          contentEl.classList.add('reader-paged-track');
+          contentEl.style.width = 'auto';
+          contentEl.style.columnWidth = `${colW}px`;
+          contentEl.style.height = '100%';
+          contentEl.style.transform = 'translateX(0px)';
+
+          requestAnimationFrame(() => {
+            const pageSpan = colW + 48;
+            totalPages = Math.max(1, Math.round(contentEl.scrollWidth / pageSpan));
+            if (restorePos) {
+              currentPage = Math.min(totalPages - 1, currentBook?.pageIndex || 0);
+            } else {
+              currentPage = Math.min(totalPages - 1, Math.floor((currentBook?.progress || 0) * totalPages));
+            }
+            goToPage(currentPage, false);
+          });
+        } else {
+          scrollEl.classList.remove('paged');
+          contentEl.classList.remove('reader-paged-track');
+          contentEl.style.columnWidth = '';
+          contentEl.style.height = '';
+          contentEl.style.transform = '';
+          requestAnimationFrame(() => {
+            if (restorePos) {
+              scrollEl.scrollTop = currentBook?.scrollTop || 0;
+            } else {
+              const maxScroll = Math.max(1, scrollEl.scrollHeight - scrollEl.clientHeight);
+              scrollEl.scrollTop = (currentBook?.progress || 0) * maxScroll;
+            }
+            updateScrollFooter();
+          });
+        }
+      }
+
+      function goToPage(index, save = true) {
+        const vw = $('readerCanvasWrap').clientWidth || window.innerWidth;
+        const pageSpan = Math.max(240, vw - 48) + 48;
+        currentPage = Math.max(0, Math.min(totalPages - 1, index));
+        $('readerContent').style.transform = `translateX(-${currentPage * pageSpan}px)`;
+        $('readerPageLabel').textContent = `${currentPage + 1} з ${totalPages}`;
+        if (currentBook) {
+          currentBook.pageIndex = currentPage;
+          currentBook.progress = totalPages > 1 ? currentPage / (totalPages - 1) : 1;
+          updateChapterLabel();
+          if (save) scheduleSaveProgress();
+        }
+      }
+
+      function updateScrollFooter() {
+        const scrollEl = $('readerScroll');
+        const maxScroll = Math.max(1, scrollEl.scrollHeight - scrollEl.clientHeight);
+        const pct = Math.min(1, Math.max(0, scrollEl.scrollTop / maxScroll));
+        const estTotal = Math.max(1, Math.ceil(scrollEl.scrollHeight / Math.max(1, scrollEl.clientHeight)));
+        const estPage = Math.min(estTotal, Math.max(1, Math.floor(pct * (estTotal - 1)) + 1));
+        $('readerPageLabel').textContent = `${estPage} з ${estTotal} (${Math.round(pct * 100)}%)`;
+        if (currentBook) {
+          currentBook.scrollTop = scrollEl.scrollTop;
+          currentBook.progress = pct;
+          updateChapterLabel();
+        }
+      }
+
+      function updateChapterLabel() {
+        if (!currentBook?.toc?.length) {
+          $('readerChapterLabel').textContent = currentBook?.author || '';
+          return;
+        }
+        const idx = Math.min(
+          currentBook.toc.length - 1,
+          Math.floor((currentBook.progress || 0) * currentBook.toc.length)
+        );
+        $('readerChapterLabel').textContent = currentBook.toc[idx]?.title || '';
+      }
+
+      function scheduleSaveProgress() {
+        clearTimeout(saveProgressTimer);
+        saveProgressTimer = setTimeout(flushProgress, 350);
+      }
+
+      function flushProgress() {
+        if (!currentBook) return;
+        putBook(currentBook);
+      }
+
+      // ===== BOOKMARKS =====
+      function isBookmarked() {
+        if (!currentBook?.bookmarks?.length) return false;
+        const p = currentBook.progress || 0;
+        return currentBook.bookmarks.some((bm) => Math.abs(bm.progress - p) < 0.02);
+      }
+
+      function updateBookmarkIcon() {
+        $('btnBookmark').textContent = isBookmarked() ? '★' : '☆';
+      }
+
+      function toggleBookmark() {
+        if (!currentBook) return;
+        currentBook.bookmarks = currentBook.bookmarks || [];
+        const p = currentBook.progress || 0;
+        const idx = currentBook.bookmarks.findIndex((bm) => Math.abs(bm.progress - p) < 0.02);
+        if (idx >= 0) {
+          currentBook.bookmarks.splice(idx, 1);
+          toast('Закладку видалено');
+        } else {
+          currentBook.bookmarks.push({
+            id: Date.now(),
+            progress: p,
+            pageIndex: currentPage,
+            scrollTop: $('readerScroll').scrollTop,
+            label: `${Math.round(p * 100)}% · ${$('readerChapterLabel').textContent || 'Позиція'}`,
+            createdAt: Date.now()
+          });
+          toast('Закладку збережено');
+        }
+        updateBookmarkIcon();
+        flushProgress();
+      }
+
+      // ===== SHEETS =====
+      function openSheet(id) {
+        closeAllSheets();
+        $('sheetBackdrop').classList.add('open');
+        $(id).classList.add('open');
+      }
+
+      function closeAllSheets() {
+        $('sheetBackdrop').classList.remove('open');
+        document.querySelectorAll('.sheet').forEach((s) => s.classList.remove('open'));
+      }
+
+      function renderTocSheet() {
+        const list = $('tocList');
+        document.querySelectorAll('#tocTabSeg .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.tocTab === activeTocTab);
+        });
+        if (!currentBook) {
+          list.innerHTML = '';
+          return;
+        }
+        if (activeTocTab === 'chapters') {
+          const toc = currentBook.toc || [];
+          if (!toc.length) {
+            list.innerHTML = '<div class="empty-state">У цій книзі немає змісту.</div>';
+            return;
+          }
+          list.innerHTML = toc.map((c) => `
+            <button class="toc-item" data-anchor="${escapeHtml(c.anchor)}">
+              <span>${escapeHtml(c.title)}</span>
+              <span style="color:var(--text-3);">›</span>
+            </button>
+          `).join('');
+          list.querySelectorAll('[data-anchor]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = $('readerContent').querySelector(`#${CSS.escape(btn.dataset.anchor)}`);
+              if (target) {
+                if (prefs.mode === 'scroll') {
+                  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                  const idx = currentBook.toc.findIndex((x) => x.anchor === btn.dataset.anchor);
+                  const approx = Math.floor((idx / Math.max(1, currentBook.toc.length)) * totalPages);
+                  goToPage(approx);
+                }
+              }
+              closeAllSheets();
+            });
+          });
+        } else {
+          const bms = currentBook.bookmarks || [];
+          if (!bms.length) {
+            list.innerHTML = '<div class="empty-state">Закладок поки немає.</div>';
+            return;
+          }
+          list.innerHTML = bms.map((bm) => `
+            <button class="toc-item" data-bm-id="${bm.id}">
+              <span>${escapeHtml(bm.label)}</span>
+              <span style="color:var(--text-3);">›</span>
+            </button>
+          `).join('');
+          list.querySelectorAll('[data-bm-id]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const bm = bms.find((x) => String(x.id) === btn.dataset.bmId);
+              if (bm) {
+                if (prefs.mode === 'scroll') {
+                  $('readerScroll').scrollTop = bm.scrollTop || 0;
+                  updateScrollFooter();
+                } else {
+                  goToPage(bm.pageIndex || 0);
+                }
+              }
+              closeAllSheets();
+            });
+          });
+        }
+      }
+
+      function openBookMenu(id) {
+        const b = books.find((x) => x.id === id);
+        if (!b) return;
+        menuBookId = id;
+        $('bookMenuTitle').textContent = b.title;
+        $('bookMenuList').innerHTML = `
+          <button class="menu-item" data-act="read"><span>Читати</span><span>›</span></button>
+          <button class="menu-item" data-act="info"><span>Інформація</span><span>${escapeHtml(b.format)}</span></button>
+          <button class="menu-item" data-act="reset"><span>Скинути прогрес</span><span>${Math.round((b.progress || 0) * 100)}%</span></button>
+          <button class="menu-item danger" data-act="delete"><span>Видалити книгу</span><span>✕</span></button>
+        `;
+        $('bookMenuList').querySelectorAll('[data-act]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const act = btn.dataset.act;
+            closeAllSheets();
+            if (act === 'read') openBook(id);
+            if (act === 'info') {
+              toast(`${b.title} — ${b.author} (${b.format})`);
+            }
+            if (act === 'reset') {
+              b.progress = 0;
+              b.scrollTop = 0;
+              b.pageIndex = 0;
+              await putBook(b);
+              renderLibrary();
+              toast('Прогрес скинуто');
+            }
+            if (act === 'delete') {
+              await deleteBookFromDb(id);
+              books = books.filter((x) => x.id !== id);
+              if (prefs.lastBookId === id) {
+                prefs.lastBookId = books[0]?.id || null;
+                savePrefs();
+              }
+              renderLibrary();
+              toast('Книгу видалено');
+            }
+          });
+        });
+        openSheet('bookMenuSheet');
+      }
+
+      // ===== EVENTS =====
+      $('libScroll').addEventListener('scroll', () => {
+        $('libHeader').classList.toggle('scrolled', $('libScroll').scrollTop > 36);
+      });
+
+      $('btnAddBook').addEventListener('click', () => $('fileInput').click());
+      $('fileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleFileSelect(file);
+        e.target.value = '';
+      });
+
+      $('btnQuickTheme').addEventListener('click', () => {
+        const order = ['auto', 'light', 'dark'];
+        const next = order[(order.indexOf(prefs.uiTheme) + 1) % order.length];
+        prefs.uiTheme = next;
+        savePrefs();
+        applyUiAppearance();
+        toast(next === 'auto' ? 'Тема: Авто' : (next === 'light' ? 'Тема: Світла' : 'Тема: Темна'));
+      });
+
+      $('btnAppSettings').addEventListener('click', () => openSheet('appSheet'));
+
+      document.querySelectorAll('.tab-item').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const name = tab.dataset.tab;
+          if (name === 'add') return $('fileInput').click();
+          if (name === 'appearance') return openSheet('appSheet');
+        });
+      });
+
+      $('btnBackLib').addEventListener('click', closeReader);
+      $('btnAa').addEventListener('click', () => openSheet('aaSheet'));
+      $('btnBookmark').addEventListener('click', toggleBookmark);
+      $('btnToc').addEventListener('click', () => {
+        renderTocSheet();
+        openSheet('tocSheet');
+      });
+
+      $('sheetBackdrop').addEventListener('click', closeAllSheets);
+      document.querySelectorAll('[data-close-sheet]').forEach((b) => {
+        b.addEventListener('click', closeAllSheets);
+      });
+
+      $('tapCenter').addEventListener('click', () => setControlsVisible(!controlsVisible));
+      $('tapLeft').addEventListener('click', () => {
+        if (prefs.mode === 'paged') goToPage(currentPage - 1);
+        else $('readerScroll').scrollBy({ top: -($('readerScroll').clientHeight * 0.85), behavior: 'smooth' });
+      });
+      $('tapRight').addEventListener('click', () => {
+        if (prefs.mode === 'paged') goToPage(currentPage + 1);
+        else $('readerScroll').scrollBy({ top: $('readerScroll').clientHeight * 0.85, behavior: 'smooth' });
+      });
+
+      $('readerScroll').addEventListener('scroll', () => {
+        if (prefs.mode === 'scroll') {
+          updateScrollFooter();
+          updateBookmarkIcon();
+          scheduleSaveProgress();
+        }
+      });
+
+      document.querySelectorAll('#paperSwatches .swatch').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          prefs.paper = btn.dataset.paper;
+          savePrefs();
+          applyReaderAppearance();
+        });
+      });
+
+      document.querySelectorAll('#bookFontGrid .font-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          prefs.bookFont = btn.dataset.font;
+          savePrefs();
+          applyReaderAppearance();
+          if (prefs.mode === 'paged') setupReadingMode(false);
+        });
+      });
+
+      document.querySelectorAll('#modeSeg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          prefs.mode = btn.dataset.mode;
+          savePrefs();
+          applyReaderAppearance();
+          setupReadingMode(false);
+        });
+      });
+
+      $('btnFontDec').addEventListener('click', () => {
+        prefs.fontSize = Math.max(13, prefs.fontSize - 1);
+        savePrefs();
+        applyReaderAppearance();
+        if (prefs.mode === 'paged') setupReadingMode(false);
+      });
+
+      $('btnFontInc').addEventListener('click', () => {
+        prefs.fontSize = Math.min(30, prefs.fontSize + 1);
+        savePrefs();
+        applyReaderAppearance();
+        if (prefs.mode === 'paged') setupReadingMode(false);
+      });
+
+      $('lhRange').addEventListener('input', (e) => {
+        prefs.lineHeight = parseFloat(e.target.value);
+        savePrefs();
+        applyReaderAppearance();
+        if (prefs.mode === 'paged') setupReadingMode(false);
+      });
+
+      $('brightnessRange').addEventListener('input', (e) => {
+        prefs.brightness = parseFloat(e.target.value);
+        savePrefs();
+        applyReaderAppearance();
+      });
+
+      document.querySelectorAll('[data-ui-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          prefs.uiTheme = btn.dataset.uiTheme;
+          savePrefs();
+          applyUiAppearance();
+        });
+      });
+
+      document.querySelectorAll('[data-ui-font]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          prefs.uiFont = btn.dataset.uiFont;
+          savePrefs();
+          applyUiAppearance();
+        });
+      });
+
+      document.querySelectorAll('#tocTabSeg .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeTocTab = btn.dataset.tocTab;
+          renderTocSheet();
+        });
+      });
+
+      window.addEventListener('resize', () => {
+        if ($('readerView').classList.contains('open') && prefs.mode === 'paged') {
+          setupReadingMode(false);
+        }
+      });
+
+      // Service Worker registration for PWA
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // ===== INIT =====
+      async function init() {
+        applyUiAppearance();
+        applyReaderAppearance();
+        db = await openDb();
+        books = await getAllBooks();
+        if (!books.length) {
+          const demo = createDemoBook();
+          await putBook(demo);
+          books = [demo];
+        }
+        books.sort((a, b) => (b.lastReadAt || 0) - (a.lastReadAt || 0));
+        renderLibrary();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
